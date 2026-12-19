@@ -10,15 +10,16 @@ import math
 import os
 import re
 import sys
-import numpy as np
 
 import helpers
+import numpy as np
 import render_ogl41
 import vrml_export
 import vrml_export_kicad
 import vrml_import
 import x3d_export
 import x3d_import
+
 
 def export_mesh(meshes, output_path, kicad_compat):
     extension = os.path.splitext(output_path)[1][1:].lower()
@@ -29,6 +30,7 @@ def export_mesh(meshes, output_path, kicad_compat):
             vrml_export.store(meshes, output_path)
     elif extension == 'x3d':
         x3d_export.store(meshes, output_path)
+
 
 def import_meshes(filenames, filter_string=''):
     export_list = []
@@ -41,9 +43,11 @@ def import_meshes(filenames, filter_string=''):
             export_list.extend(x3d_import.load(name))
 
     if filter_string != '':
-        export_list = filter(lambda mesh: re.search(filter_string, mesh.ident, re.S) is not None,
-                             export_list)
+        export_list = filter(
+            lambda mesh: re.search(filter_string, mesh.ident, re.S) is not None, export_list
+        )
     return export_list
+
 
 def transform_meshes(meshes, translation, rotation, scaling, options):
     for mesh in meshes:
@@ -55,6 +59,7 @@ def transform_meshes(meshes, translation, rotation, scaling, options):
             mesh.appearance().normals = True
         if options.smooth:
             mesh.appearance().smooth = True
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -125,6 +130,7 @@ def main():
             helper_objects += helpers.make_axes()
         render = render_ogl41.Render(helper_objects + export_list, effects)
         render.run()
+
 
 if __name__ == '__main__':
     main()

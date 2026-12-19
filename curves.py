@@ -6,8 +6,9 @@
 # Project is distributed under the terms of the GNU General Public License v3.0
 
 import math
-import numpy as np
 import sys
+
+import numpy as np
 
 try:
     import model
@@ -16,6 +17,7 @@ except ImportError:
 
 
 class Line:
+
     def __init__(self, beg, end, resolution):
         if resolution < 1:
             raise ValueError()
@@ -42,6 +44,7 @@ class Line:
 
 
 class Bezier(Line):
+
     def __init__(self, beg, beg_tension, end, end_tension, resolution):
         ''' Create Bezier curve.
 
@@ -65,10 +68,10 @@ class Bezier(Line):
         # Argument position is in range [0.0, 1.0]
         if 0.0 <= position <= 1.0:
             # Bernstein basis polynomials
-            b03 = (1.0 - position) ** 3.0
-            b13 = 3.0 * position * ((1.0 - position) ** 2.0)
-            b23 = 3.0 * (position ** 2.0) * (1.0 - position)
-            b33 = position ** 3.0
+            b03 = (1.0 - position)**3.0
+            b13 = 3.0 * position * ((1.0 - position)**2.0)
+            b23 = 3.0 * (position**2.0) * (1.0 - position)
+            b33 = position**3.0
             return self.beg * b03 + self.cbeg * b13 + self.cend * b23 + self.end * b33
         raise ValueError()
 
@@ -78,7 +81,9 @@ class Bezier(Line):
 
 
 class BezierQuad:
-    def __init__(self, a, b, c, d, resolution, inversion=False, points=None): # pylint: disable=invalid-name
+
+    # pylint: disable=invalid-name
+    def __init__(self, a, b, c, d, resolution, inversion=False, points=None):
         '''
         a[0] a[1] a[2] a[3]
         b[0] b[1] b[2] b[3]
@@ -197,10 +202,10 @@ class BezierTri:
 
     def interpolate(self, u, v, w): # pylint: disable=invalid-name
         return (
-            self.a[0] * (u ** 3.0) + self.c[0] * (v ** 3.0) + self.b[0] * (w ** 3.0)
-            + self.a[2] * 3.0 * v * (u ** 2.0) + self.a[1] * 3.0 * w * (u ** 2.0)
-            + self.c[1] * 3.0 * u * (v ** 2.0) + self.c[2] * 3.0 * w * (v ** 2.0)
-            + self.b[1] * 3.0 * v * (w ** 2.0) + self.b[2] * 3.0 * u * (w ** 2.0)
+            self.a[0] * (u**3.0) + self.c[0] * (v**3.0) + self.b[0] * (w**3.0)
+            + self.a[2] * 3.0 * v * (u**2.0) + self.a[1] * 3.0 * w * (u**2.0)
+            + self.c[1] * 3.0 * u * (v**2.0) + self.c[2] * 3.0 * w * (v**2.0)
+            + self.b[1] * 3.0 * v * (w**2.0) + self.b[2] * 3.0 * u * (w**2.0)
             + self.mean * 6.0 * u * v * w
         )
 
@@ -227,17 +232,21 @@ class BezierTri:
             if self.inversion:
                 for j in range(i):
                     mesh.geo_polygons.append(
-                        [row_offset(i) + j + 1, row_offset(i) + j, row_offset(i - 1) + j])
+                        [row_offset(i) + j + 1, row_offset(i) + j, row_offset(i - 1) + j]
+                    )
                 for j in range(i - 1):
                     mesh.geo_polygons.append(
-                        [row_offset(i - 1) + j, row_offset(i - 1) + j + 1, row_offset(i) + j + 1])
+                        [row_offset(i - 1) + j, row_offset(i - 1) + j + 1, row_offset(i) + j + 1]
+                    )
             else:
                 for j in range(i):
                     mesh.geo_polygons.append(
-                        [row_offset(i - 1) + j, row_offset(i) + j, row_offset(i) + j + 1])
+                        [row_offset(i - 1) + j, row_offset(i) + j, row_offset(i) + j + 1]
+                    )
                 for j in range(i - 1):
                     mesh.geo_polygons.append(
-                        [row_offset(i) + j + 1, row_offset(i - 1) + j + 1, row_offset(i - 1) + j])
+                        [row_offset(i) + j + 1, row_offset(i - 1) + j + 1, row_offset(i - 1) + j]
+                    )
 
         return mesh
 
@@ -263,12 +272,12 @@ def _make_loft_slices(path, segments, translation, rotation, scaling, morphing):
         transformed_shape = [shape_transform.apply(point) for point in shape]
 
         slice_transform = model.Transform(quaternion=quaternion)
-        slice_transform.matrix = np.matmul(slice_transform.matrix,
-                                              model.rpy_to_matrix(rotation(i)))
+        slice_transform.matrix = np.matmul(slice_transform.matrix, model.rpy_to_matrix(rotation(i)))
         slice_transform.translate(path[i])
         slices.append([slice_transform.apply(point) for point in transformed_shape])
 
     return slices
+
 
 def connect_paths(*args):
     if not args:
@@ -285,6 +294,7 @@ def connect_paths(*args):
         output.append((args[i][-1] + args[i + 1][0]) / 2.0)
     output.extend(args[-1][1:])
     return output
+
 
 def loft(path, shape, translation=None, rotation=None, scaling=None, morphing=None):
     default_z_vec = np.array([0.0, 0.0, 1.0])
@@ -327,6 +337,7 @@ def loft(path, shape, translation=None, rotation=None, scaling=None, morphing=No
 
     return _make_loft_slices(path, segments, translation, rotation, scaling, morphing)
 
+
 def optimize(points):
     if points:
         result = [points[0]]
@@ -335,6 +346,7 @@ def optimize(points):
                 result.append(point)
         return result
     return []
+
 
 def rotate(curve, axis, edges=None, angles=None):
     points = []
@@ -360,6 +372,7 @@ def calc_bezier_weight(a=None, b=None, angle=None): # pylint: disable=invalid-na
             raise TypeError()
         angle = model.angle(a, b)
     return (4.0 / 3.0) * math.tan(angle / 4.0)
+
 
 def get_closest_point(first_point, first_vector, second_point, second_vector, epsilon=1e-6):
     # Vector between origins
@@ -397,6 +410,7 @@ def get_closest_point(first_point, first_vector, second_point, second_vector, ep
         return cross_point
     return None
 
+
 def get_line_function(start, end):
     # Returns (A, B, C)
     delta_x, delta_y = end[0] - start[0], end[1] - start[1]
@@ -406,6 +420,7 @@ def get_line_function(start, end):
     if delta_y == 0.0:
         return (0.0, 1.0, -start[1])
     return (delta_y, -delta_x, delta_x * start[1] - delta_y * start[0])
+
 
 def intersect_line_plane(plane_point, plane_normal, line_start, line_end):
     line = model.normalize(line_end - line_start)
@@ -417,6 +432,7 @@ def intersect_line_plane(plane_point, plane_normal, line_start, line_end):
         return None
     return line * position + line_start
 
+
 def intersect_line_functions(func_a, func_b, epsilon):
     # 2D lines are used, lines are described as (A, B, C) coefficients
     det = func_a[0] * func_b[1] - func_a[1] * func_b[0]
@@ -426,6 +442,7 @@ def intersect_line_functions(func_a, func_b, epsilon):
     delta_x = -func_a[2] * func_b[1] + func_a[1] * func_b[2]
     delta_y = -func_a[0] * func_b[2] + func_a[2] * func_b[0]
     return (delta_x / det, delta_y / det)
+
 
 def intersect_lines(line_a, line_b, epsilon=1e-6):
     # 2D lines are used, lines are described as (start, end) points
@@ -451,6 +468,7 @@ def intersect_lines(line_a, line_b, epsilon=1e-6):
         return None
 
     return cross_point
+
 
 def is_point_in_rect(rect, point, epsilon=1e-6):
     in_range = lambda x, start, end: start - epsilon <= x <= end + epsilon

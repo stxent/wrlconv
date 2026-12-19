@@ -7,17 +7,17 @@
 
 import itertools
 import math
+
 import numpy as np
 
 try:
-    import curves
     import model
 except ImportError:
-    from . import curves
     from . import model
 
 
 class Box(model.Mesh):
+
     def __init__(self, size):
         super().__init__()
 
@@ -47,13 +47,14 @@ class Box(model.Mesh):
 
 
 class Circle(model.Mesh):
+
     def __init__(self, radius, edges):
         if radius <= 0.0 or edges < 3:
             raise ValueError()
         super().__init__()
 
         angle, step = 0.0, math.pi * 2.0 / edges
-        for i in range(edges):
+        for _ in range(edges):
             x, y = radius * math.cos(angle), radius * math.sin(angle) # pylint: disable=invalid-name
             self.geo_vertices.append(np.array([x, y, 0.0]))
             angle += step
@@ -62,6 +63,7 @@ class Circle(model.Mesh):
 
 
 class Geosphere(model.Mesh):
+
     def __init__(self, radius, depth=1):
         if radius <= 0.0 or depth < 1:
             raise ValueError()
@@ -112,6 +114,7 @@ class Geosphere(model.Mesh):
 
 
 class Plane(model.Mesh):
+
     def __init__(self, size, resolution):
         if size[0] <= 0.0 or size[1] <= 0.0 or resolution[0] < 1 or resolution[1] < 1:
             raise ValueError()
@@ -124,7 +127,8 @@ class Plane(model.Mesh):
         for j in range(res[1]):
             for i in range(res[0]):
                 self.geo_vertices.append(
-                    np.array([offset[0] + i * mult[0], offset[1] + j * mult[1], 0.0]))
+                    np.array([offset[0] + i * mult[0], offset[1] + j * mult[1], 0.0])
+                )
         for j in range(res[1] - 1):
             for i in range(res[0] - 1):
                 point1 = j * res[0] + i
@@ -172,6 +176,7 @@ def build_loft_mesh(slices, fill_start, fill_end):
             mesh.geo_polygons.append([v_start_index, v_start_index + number - 1, v_center_index])
 
     return mesh
+
 
 def build_rotation_mesh(slices, wrap=True, invert=False):
     geo_vertices = list(itertools.chain.from_iterable(slices))

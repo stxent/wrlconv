@@ -9,6 +9,7 @@ import itertools
 import math
 import os
 import time
+
 import numpy as np
 from lxml import etree
 
@@ -19,9 +20,11 @@ except ImportError:
 
 DEBUG_ENABLED = False
 
+
 def debug(text):
     if DEBUG_ENABLED:
         print(text)
+
 
 def indent(element, level=0):
     i = '\n' + '\t' * level
@@ -38,7 +41,9 @@ def indent(element, level=0):
         if level and (not element.tail or not element.tail.strip()):
             element.tail = i
 
+
 def write_appearance(root, material, exported_materials):
+
     def calc_intensity(ambient, diffuse):
         result = 0.0
         for i in range(3):
@@ -70,6 +75,7 @@ def write_appearance(root, material, exported_materials):
 
     write_texture(appearance_node, material)
 
+
 def write_geometry(root, mesh):
     appearance = mesh.appearance()
     geo_vertices, geo_polygons = mesh.geometry()
@@ -96,10 +102,12 @@ def write_geometry(root, mesh):
         indices = list(itertools.chain.from_iterable([poly + [-1] for poly in tex_polygons]))
         faceset.attrib['texCoordIndex'] = ' '.join([str(x) for x in indices])
 
+
 def write_shape(root, mesh, exported_materials):
     shape = etree.SubElement(root, 'Shape')
     write_appearance(shape, mesh.appearance().material, exported_materials)
     write_geometry(shape, mesh)
+
 
 def write_group(root, mesh, exported_groups, exported_materials):
     already_exported = [group for group in exported_groups if group.ident == mesh.ident]
@@ -112,6 +120,7 @@ def write_group(root, mesh, exported_groups, exported_materials):
     else:
         group.attrib['USE'] = 'ME_{:s}'.format(mesh.ident)
         debug('Export: reused group {:s}'.format(mesh.ident))
+
 
 def write_texture(root, material):
     if material.diffuse is not None and material.normal is None and material.specular is None:
@@ -148,6 +157,7 @@ def write_texture(root, material):
                 texture_node.attrib['DEF'] = entry.ident
                 texture_node.attrib['url'] = '\'{:s}\' \'{:s}\''.format(*entry.path)
 
+
 def write_transform(root, mesh, exported_groups, exported_materials):
     started = time.time()
 
@@ -156,7 +166,7 @@ def write_transform(root, mesh, exported_groups, exported_materials):
         rotation = np.array([1.0, 0.0, 0.0, 0.0])
         scale = np.ones(3)
     else:
-        translation = mesh.transform.matrix[:,3][0:3]
+        translation = mesh.transform.matrix[:, 3][0:3]
         translation_matrix = np.array([
             [1.0, 0.0, 0.0, -translation[0]],
             [0.0, 1.0, 0.0, -translation[1]],
@@ -164,8 +174,7 @@ def write_transform(root, mesh, exported_groups, exported_materials):
             [0.0, 0.0, 0.0,             1.0]])
         translated = np.matmul(translation_matrix, mesh.transform.matrix)
 
-        scale = np.array([np.linalg.norm(
-            translated[:,column][0:3]) for column in [0, 1, 2]])
+        scale = np.array([np.linalg.norm(translated[:, column][0:3]) for column in [0, 1, 2]])
         scale_matrix = np.array([
             [1.0 / scale[0],            0.0,            0.0, 0.0],
             [           0.0, 1.0 / scale[1],            0.0, 0.0],
@@ -220,17 +229,22 @@ def write_transform(root, mesh, exported_groups, exported_materials):
 
     debug('Mesh exported in {:f}, name {:s}'.format(time.time() - started, mesh.ident))
 
+
 def convert(data, name=None):
     exported_groups, exported_materials = [], []
     filename = 'unnamed.x3d' if name is None else name
 
-    doctype = '<!DOCTYPE X3D PUBLIC "ISO//Web3D//DTD X3D 3.0//EN" "http://www.web3d.org/specifications/x3d-3.0.dtd">'
+    doctype = (
+        '<!DOCTYPE X3D PUBLIC "ISO//Web3D//DTD X3D 3.0//EN"'
+        ' "http://www.web3d.org/specifications/x3d-3.0.dtd">'
+    )
 
     root = etree.Element('X3D')
     root.attrib['version'] = '3.0'
     root.attrib['profile'] = 'Immersive'
     # root.attrib['xmlns:xsd'] = 'http://www.w3.org/2001/XMLSchema-instance'
-    # root.attrib['xsd:noNamespaceSchemaLocation'] = 'http://www.web3d.org/specifications/x3d-3.0.xsd'
+    # root.attrib['xsd:noNamespaceSchemaLocation'] =
+    #     'http://www.web3d.org/specifications/x3d-3.0.xsd'
 
     head = etree.SubElement(root, 'head')
     etree.SubElement(head, 'meta', name='filename', content=filename)
@@ -242,13 +256,15 @@ def convert(data, name=None):
         write_transform(scene, shape, exported_groups, exported_materials)
 
     indent(root)
-    payload = etree.tostring(root, pretty_print=True, xml_declaration=True, encoding='UTF-8',
-                             doctype=doctype)
+    payload = etree.tostring(
+        root, pretty_print=True, xml_declaration=True, encoding='UTF-8', doctype=doctype
+    )
     # Replace quotes to match X3D specification
     payload = payload.decode('utf-8')
     payload = payload.replace('"&quot;', '\'"').replace('&quot;"', '"\'').replace('&quot;', '"')
 
     return payload
+
 
 def store(data, path):
     payload = convert(data, os.path.basename(path))

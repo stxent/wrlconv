@@ -7,6 +7,7 @@
 
 import re
 from xml.parsers import expat
+
 import numpy as np
 
 try:
@@ -16,12 +17,14 @@ except ImportError:
 
 DEBUG_ENABLED = False
 
+
 def debug(text):
     if DEBUG_ENABLED:
         print(text)
 
 
 class X3dEntry:
+
     def __init__(self, parent=None):
         self.ident = None
         self.parent = parent
@@ -46,6 +49,7 @@ class X3dEntry:
 
 
 class X3dScene(X3dEntry):
+
     def __init__(self):
         super().__init__()
         self.transform = model.Transform()
@@ -141,11 +145,13 @@ class X3dScene(X3dEntry):
 
 
 class X3dTransform(X3dEntry):
+
     def __init__(self, parent):
         super().__init__(parent)
         self.transform = model.Transform()
 
     def parse(self, attributes):
+
         def get_values(string):
             return [float(x) for x in string.split(' ')]
 
@@ -176,6 +182,7 @@ class X3dTransform(X3dEntry):
 
 
 class X3dShape(X3dEntry):
+
     def __init__(self, parent):
         super().__init__(parent)
 
@@ -218,6 +225,7 @@ class X3dGeometry(X3dEntry):
 
 
 class X3dCoords(X3dEntry):
+
     def __init__(self, parent, size):
         super().__init__(parent)
         self.size = size
@@ -235,16 +243,19 @@ class X3dCoords(X3dEntry):
 
 
 class X3dGeoCoords(X3dCoords):
+
     def __init__(self, parent):
         super().__init__(parent, 3)
 
 
 class X3dTexCoords(X3dCoords):
+
     def __init__(self, parent):
         super().__init__(parent, 2)
 
 
 class X3dAppearance(X3dEntry):
+
     def __init__(self, parent):
         super().__init__(parent)
         # Limited support for image textures: TextureTransform nodes unsupported
@@ -278,6 +289,7 @@ class X3dMaterial(X3dEntry):
         X3dMaterial.IDENT += 1
 
     def parse(self, attributes):
+
         def get_values(string):
             return np.array([float(x) for x in string.split(' ')])
 
@@ -326,6 +338,7 @@ class X3dTexture(X3dEntry):
 
 
 class X3dMultiTexture(X3dEntry):
+
     def __init__(self, parent):
         super().__init__(parent)
         # Limited support for this type of node
@@ -371,6 +384,7 @@ class X3dMultiTexture(X3dEntry):
 
 
 class X3dParser:
+
     def __init__(self):
         self.parser = expat.ParserCreate()
         self.parser.StartElementHandler = self.start

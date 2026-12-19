@@ -8,6 +8,7 @@
 import itertools
 import math
 import time
+
 import numpy as np
 
 try:
@@ -17,17 +18,21 @@ except ImportError:
 
 DEBUG_ENABLED = False
 
+
 def debug(text):
     if DEBUG_ENABLED:
         print(text)
 
+
 def indent(level):
     return '\t' * level
+
 
 def store(data, path):
     exported_groups, exported_materials = [], []
 
     def encode_appearance(material, level):
+
         def calc_intensity(ambient, diffuse):
             return sum([ambient[i] / diffuse[i] for i in range(3) if diffuse[i] != 0.0]) / 3.0
 
@@ -65,8 +70,9 @@ def store(data, path):
                 return output
 
             if material.diffuse is not None:
-                output += encode_texture(material.diffuse.path[0], material.diffuse.ident,
-                                         level + 1)
+                output += encode_texture(
+                    material.diffuse.path[0], material.diffuse.ident, level + 1
+                )
 
         output += indent(level) + '}\n'
         return output
@@ -159,7 +165,7 @@ def store(data, path):
             rotation = np.array([1.0, 0.0, 0.0, 0.0])
             scale = np.ones(3)
         else:
-            translation = mesh.transform.matrix[:,3][0:3]
+            translation = mesh.transform.matrix[:, 3][0:3]
             translation_matrix = np.array([
                 [1.0, 0.0, 0.0, -translation[0]],
                 [0.0, 1.0, 0.0, -translation[1]],
@@ -168,8 +174,7 @@ def store(data, path):
             ])
             translated = np.matmul(translation_matrix, mesh.transform.matrix)
 
-            scale = np.array([np.linalg.norm(
-                translated[:,column][0:3]) for column in [0, 1, 2]])
+            scale = np.array([np.linalg.norm(translated[:, column][0:3]) for column in [0, 1, 2]])
             scale_matrix = np.array([
                 [1.0 / scale[0],            0.0,            0.0, 0.0],
                 [           0.0, 1.0 / scale[1],            0.0, 0.0],

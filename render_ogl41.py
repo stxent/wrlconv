@@ -9,6 +9,7 @@ import math
 import os
 import sys
 import time
+
 import numpy as np
 
 try:
@@ -22,6 +23,7 @@ try:
     # pylint: disable=W0614
     from OpenGL.GL import *
     from OpenGL.GL.shaders import *
+
     # pylint: enable=W0614
 except ImportError:
     print('Error importing OpenGL library')
@@ -42,9 +44,11 @@ except ImportError:
 
 DEBUG_ENABLED = False
 
+
 def debug(text):
     if DEBUG_ENABLED:
         print(text)
+
 
 def get_opengl_version():
     version = glGetString(GL_VERSION).decode()
@@ -55,17 +59,26 @@ def get_opengl_version():
     result += version_num[1] * (10 if version_num[1] < 10 else 1)
     return result
 
+
 def get_normal(vertices, indices):
-    return model.normalize(np.cross(vertices[indices[1]] - vertices[indices[0]],
-                                    vertices[indices[2]] - vertices[indices[0]]))
+    return model.normalize(
+        np.cross(
+            vertices[indices[1]] - vertices[indices[0]],
+            vertices[indices[2]] - vertices[indices[0]]
+        )
+    )
+
 
 def get_tangent(geo_vertices, tex_vertices, geo_indices, tex_indices):
-    return model.normalize(model.tangent(
-        geo_vertices[geo_indices[1]] - geo_vertices[geo_indices[0]],
-        geo_vertices[geo_indices[2]] - geo_vertices[geo_indices[0]],
-        tex_vertices[tex_indices[1]] - tex_vertices[tex_indices[0]],
-        tex_vertices[tex_indices[2]] - tex_vertices[tex_indices[0]]
-    ))
+    return model.normalize(
+        model.tangent(
+            geo_vertices[geo_indices[1]] - geo_vertices[geo_indices[0]],
+            geo_vertices[geo_indices[2]] - geo_vertices[geo_indices[0]],
+            tex_vertices[tex_indices[1]] - tex_vertices[tex_indices[0]],
+            tex_vertices[tex_indices[2]] - tex_vertices[tex_indices[0]]
+        )
+    )
+
 
 def generate_mesh_normals(meshes):
     blue_material = model.Material()
@@ -113,12 +126,13 @@ def generate_mesh_normals(meshes):
 
     return urchin if urchin.geo_polygons else None
 
+
 def build_solid_object_groups(shaders, input_objects):
     # Build meshes for solid objects
     objects = [entry for entry in input_objects if entry.style == model.Object.PATCHES]
 
     # Join meshes with the same material in groups, when the material is not transparent
-    object_appearances = set(obj.appearance() for obj in objects)
+    object_appearances = {obj.appearance() for obj in objects}
     object_groups = []
     render_appearances = {}
 
@@ -129,7 +143,8 @@ def build_solid_object_groups(shaders, input_objects):
             object_groups.append([obj for obj in objects if obj.appearance() == appearance])
 
         render_appearances[appearance] = RenderAppearance.make_from_material(
-            shaders, appearance.material, appearance.smooth, appearance.wireframe, appearance.solid)
+            shaders, appearance.material, appearance.smooth, appearance.wireframe, appearance.solid
+        )
 
     output = []
     for group in object_groups:
@@ -137,6 +152,7 @@ def build_solid_object_groups(shaders, input_objects):
         output.append(RenderMesh(group, render_appearances[key_appearance]))
 
     return output
+
 
 def build_line_object_groups(shaders, input_objects):
     # Build line arrays
@@ -148,7 +164,9 @@ def build_line_object_groups(shaders, input_objects):
     object_normals = generate_mesh_normals(solid_objects)
     if object_normals is not None:
         appearance = RenderAppearance.make_from_material(
-            shaders, object_normals.appearance().material)
+            shaders,
+            object_normals.appearance().material
+        )
         output.append(RenderLineArray([object_normals], appearance))
 
     # Join line arrays in groups
@@ -169,11 +187,13 @@ def build_line_object_groups(shaders, input_objects):
 
     return output
 
+
 def build_object_groups(shaders, input_objects):
     groups = []
     groups += build_solid_object_groups(shaders, input_objects)
     groups += build_line_object_groups(shaders, input_objects)
     return groups
+
 
 class Texture:
     def __init__(self, mode, location, identifier=0, filtering=(GL_LINEAR, GL_LINEAR),
@@ -202,7 +222,9 @@ class Texture:
 
 
 class RenderAppearance:
+
     class ImageTexture(Texture):
+
         def __init__(self, location, path):
             super().__init__(GL_TEXTURE_2D, location)
 
@@ -215,23 +237,27 @@ class RenderAppearance:
                 except ValueError:
                     self.size, image_data = image.size, image.tobytes('raw', 'RGBX', 0, -1)
             else:
+                self.filter_mode = (GL_NEAREST, GL_NEAREST)
                 self.size = (8, 8)
+                width, height = self.size[0] // 2, self.size[1] // 2
+
                 black_pixel = bytearray([0x00, 0x00, 0x00, 0xFF])
                 purple_pixel = bytearray([0xFF, 0x00, 0xFF, 0xFF])
-                width, height = self.size[0] // 2, self.size[1] // 2
-                image_data = ((black_pixel + purple_pixel) * width
-                              + (purple_pixel + black_pixel) * width) * height
-                self.filter_mode = (GL_NEAREST, GL_NEAREST)
+                pairs = (black_pixel + purple_pixel, purple_pixel + black_pixel)
+                image_data = (pairs[0] * width + pairs[1] * width) * height
 
             self.buffer = glGenTextures(1)
 
             glBindTexture(self.mode, self.buffer)
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
-            glTexImage2D(self.mode, 0, GL_RGBA8, self.size[0], self.size[1], 0, GL_RGBA,
-                         GL_UNSIGNED_BYTE, image_data)
-            debug(f'Texture loaded, path {path[0]}, width {self.size[0]}, height {self.size[1]}'
-                  f', id {self.buffer}')
-
+            glTexImage2D(
+                self.mode, 0, GL_RGBA8, self.size[0], self.size[1], 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                image_data
+            )
+            debug(
+                f'Texture loaded, path {path[0]}, width {self.size[0]}, height {self.size[1]}'
+                f', id {self.buffer}'
+            )
 
     def __init__(self, shader=None, material=None, smooth=False, wireframe=False, solid=True):
         if shader is None:
@@ -249,20 +275,33 @@ class RenderAppearance:
             self.material = material
 
             if self.material.diffuse is not None:
-                self.textures.append(RenderAppearance.ImageTexture(glGetUniformLocation(
-                    self.shader.program, 'diffuseTexture'), self.material.diffuse.path))
+                self.textures.append(
+                    RenderAppearance.ImageTexture(
+                        glGetUniformLocation(self.shader.program, 'diffuseTexture'),
+                        self.material.diffuse.path
+                    )
+                )
             if self.material.normal is not None:
-                self.textures.append(RenderAppearance.ImageTexture(glGetUniformLocation(
-                    self.shader.program, 'normalTexture'), self.material.normal.path))
+                self.textures.append(
+                    RenderAppearance.ImageTexture(
+                        glGetUniformLocation(self.shader.program, 'normalTexture'),
+                        self.material.normal.path
+                    )
+                )
             if self.material.specular is not None:
-                self.textures.append(RenderAppearance.ImageTexture(glGetUniformLocation(
-                    self.shader.program, 'specularTexture'), self.material.specular.path))
+                self.textures.append(
+                    RenderAppearance.ImageTexture(
+                        glGetUniformLocation(self.shader.program, 'specularTexture'),
+                        self.material.specular.path
+                    )
+                )
         else:
             self.material = model.Material()
 
     def enable(self, projection_matrix, model_view_matrix, lights):
-        self.shader.enable(projection_matrix, model_view_matrix, lights, self.material.color,
-                           self.textures)
+        self.shader.enable(
+            projection_matrix, model_view_matrix, lights, self.material.color, self.textures
+        )
 
     @classmethod
     def make_from_material(cls, shaders, material, smooth=False, wireframe=False, solid=True):
@@ -277,8 +316,13 @@ class RenderAppearance:
         if appearance_name == '':
             appearance_name = 'Colored'
 
-        return cls(shader=shaders[appearance_name], material=material, smooth=smooth,
-                   wireframe=wireframe, solid=solid)
+        return cls(
+            shader=shaders[appearance_name],
+            material=material,
+            smooth=smooth,
+            wireframe=wireframe,
+            solid=solid
+        )
 
     @classmethod
     def make_from_shader(cls, shader, smooth=False, wireframe=False, solid=True):
@@ -297,6 +341,7 @@ class RenderObject:
 
 
 class RenderLineArray(RenderObject):
+
     def __init__(self, meshes, appearance=None, transform=None):
         super().__init__()
 
@@ -364,8 +409,10 @@ class RenderLineArray(RenderObject):
 
         glBindVertexArray(0)
 
-        debug(f'Point cloud created in {time.time() - started}, id {self.ident}'
-              f', lines {lines // 2}, vertices {length}')
+        debug(
+            f'Point cloud created in {time.time() - started}, id {self.ident}'
+            f', lines {lines // 2}, vertices {length}'
+        )
 
     def draw(self, projection_matrix, model_view_matrix, lights, cullface, wireframe):
         if self.appearance is not None:
@@ -378,6 +425,7 @@ class RenderLineArray(RenderObject):
 
 
 class RenderMesh(RenderObject):
+
     def __init__(self, meshes, appearance=None, transform=None):
         super().__init__()
 
@@ -496,7 +544,7 @@ class RenderMesh(RenderObject):
             self.texels_vbo = glGenBuffers(1)
             glBindBuffer(GL_ARRAY_BUFFER, self.texels_vbo)
             glBufferData(GL_ARRAY_BUFFER, self.texels, GL_STATIC_DRAW)
-            #glBufferData(GL_ARRAY_BUFFER, self.texels, GL_DYNAMIC_DRAW)
+            # glBufferData(GL_ARRAY_BUFFER, self.texels, GL_DYNAMIC_DRAW)
             glEnableVertexAttribArray(2)
             glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 0, None)
 
@@ -508,8 +556,10 @@ class RenderMesh(RenderObject):
 
         glBindVertexArray(0)
 
-        debug(f'Mesh created in {time.time() - started}, id {self.ident}'
-              f', triangles {triangles // 3}, quads {quads // 4}, vertices {length}')
+        debug(
+            f'Mesh created in {time.time() - started}, id {self.ident}'
+            f', triangles {triangles // 3}, quads {quads // 4}, vertices {length}'
+        )
 
     def draw(self, projection_matrix, model_view_matrix, lights, cullface, wireframe):
         enable_cullface = cullface
@@ -545,6 +595,7 @@ class RenderMesh(RenderObject):
 
 
 class ScreenMesh(RenderMesh):
+
     def __init__(self, meshes):
         super().__init__(meshes)
 
@@ -560,6 +611,7 @@ class ScreenMesh(RenderMesh):
 
 
 class Scene:
+
     class Camera:
         def __init__(self, fov=90.0, distance=20.0, translation_rate=0.02,
                      rotation_rate=math.pi / 12.0, scaling_rate=1.1):
@@ -637,7 +689,6 @@ class Scene:
         def zoom_out(self):
             self.zoom(self.scaling_rate)
 
-
     def __init__(self):
         self.ortho = False
         self.depth = (0.001, 1000.0)
@@ -658,10 +709,12 @@ class Scene:
             self.projection_matrix = model.create_orthographic_matrix(area, self.depth)
         else:
             self.projection_matrix = model.create_perspective_matrix(
-                aspect, self.camera.fov, self.depth)
+                aspect, self.camera.fov, self.depth
+            )
 
         self.model_view_matrix = model.create_model_view_matrix(
-            self.camera.camera[0:3], self.camera.pov[0:3], self.camera.axis[0:3])
+            self.camera.camera[0:3], self.camera.pov[0:3], self.camera.axis[0:3]
+        )
 
     @staticmethod
     def reset_shaders():
@@ -702,6 +755,7 @@ class Shader:
 
 
 class BaseModelShader(Shader):
+
     def __init__(self, texture, normal, specular):
         super().__init__()
 
@@ -738,22 +792,25 @@ class BaseModelShader(Shader):
 
         # Set precalculated matrices
         normal_matrix = np.transpose(np.linalg.inv(model_view_matrix))
-        glUniformMatrix4fv(self.projection_loc, 1, GL_FALSE,
-                           np.array(projection_matrix, np.float32))
-        glUniformMatrix4fv(self.model_view_loc, 1, GL_FALSE,
-                           np.array(model_view_matrix, np.float32))
-        glUniformMatrix4fv(self.normal_loc, 1, GL_FALSE,
-                           np.array(normal_matrix, np.float32))
+        glUniformMatrix4fv(
+            self.projection_loc, 1, GL_FALSE, np.array(projection_matrix, np.float32)
+        )
+        glUniformMatrix4fv(
+            self.model_view_loc, 1, GL_FALSE, np.array(model_view_matrix, np.float32)
+        )
+        glUniformMatrix4fv(self.normal_loc, 1, GL_FALSE, np.array(normal_matrix, np.float32))
 
         # Set precalculated light positions, configure colors of diffuse and ambient lighting
-        lights = np.array([np.matmul(light, model_view_matrix)[0:3] for light in lights],
-                           np.float32)
+        lights = np.array(
+            [np.matmul(light, model_view_matrix)[0:3] for light in lights], np.float32
+        )
         glUniform3fv(self.light_loc, len(lights), lights)
         glUniform3fv(self.light_diffuse_loc, 2, self.light_diffuse)
         glUniform1f(self.light_ambient_loc, self.light_ambient)
 
 
 class ModelShader(BaseModelShader):
+
     def __init__(self, texture=False, normal=False, specular=False):
         super().__init__(texture, normal, specular)
 
@@ -775,10 +832,12 @@ class ModelShader(BaseModelShader):
 
 
 class UnlitModelShader(Shader):
+
     def __init__(self):
         super().__init__()
 
         if self.program is None:
+
             def load_file(path):
                 with open(os.path.join(self.dir, path), 'rb') as file:
                     return file.read().decode('utf-8')
@@ -793,15 +852,17 @@ class UnlitModelShader(Shader):
         self.enable_program()
 
         normal_matrix = np.transpose(np.linalg.inv(model_view_matrix))
-        glUniformMatrix4fv(self.projection_loc, 1, GL_FALSE,
-                           np.array(projection_matrix, np.float32))
-        glUniformMatrix4fv(self.model_view_loc, 1, GL_FALSE,
-                           np.array(model_view_matrix, np.float32))
-        glUniformMatrix4fv(self.normal_loc, 1, GL_FALSE,
-                           np.array(normal_matrix, np.float32))
+        glUniformMatrix4fv(
+            self.projection_loc, 1, GL_FALSE, np.array(projection_matrix, np.float32)
+        )
+        glUniformMatrix4fv(
+            self.model_view_loc, 1, GL_FALSE, np.array(model_view_matrix, np.float32)
+        )
+        glUniformMatrix4fv(self.normal_loc, 1, GL_FALSE, np.array(normal_matrix, np.float32))
 
 
 class SystemShader(Shader):
+
     def __init__(self, prefix='', flags=None):
         super().__init__()
 
@@ -809,6 +870,7 @@ class SystemShader(Shader):
             flags = []
 
         if self.program is None and prefix != '':
+
             def load_file(path, flags):
                 with open(os.path.join(self.dir, path), 'rb') as file:
                     source = file.read().decode('utf-8').split('\n')
@@ -821,23 +883,25 @@ class SystemShader(Shader):
         self.model_view_loc = glGetUniformLocation(self.program, 'modelViewMatrix')
 
         self.projection_matrix = model.create_orthographic_matrix(
-            area=(1.0, 1.0),
-            distance=(0.001, 1000.0))
+            area=(1.0, 1.0), distance=(0.001, 1000.0)
+        )
         self.model_view_matrix = model.create_model_view_matrix(
-            eye=np.array([0.0, 0.0, 1.0]),
-            center=np.zeros(3),
-            z_axis=np.array([0.0, 1.0, 0.0]))
+            eye=np.array([0.0, 0.0, 1.0]), center=np.zeros(3), z_axis=np.array([0.0, 1.0, 0.0])
+        )
 
     def setup_projections(self):
         self.enable_program()
 
-        glUniformMatrix4fv(self.projection_loc, 1, GL_FALSE,
-                           np.array(self.projection_matrix, np.float32))
-        glUniformMatrix4fv(self.model_view_loc, 1, GL_FALSE,
-                           np.array(self.model_view_matrix, np.float32))
+        glUniformMatrix4fv(
+            self.projection_loc, 1, GL_FALSE, np.array(self.projection_matrix, np.float32)
+        )
+        glUniformMatrix4fv(
+            self.model_view_loc, 1, GL_FALSE, np.array(self.model_view_matrix, np.float32)
+        )
 
 
 class BackgroundShader(SystemShader):
+
     def __init__(self):
         super().__init__('background')
 
@@ -846,6 +910,7 @@ class BackgroundShader(SystemShader):
 
 
 class MergeShader(SystemShader):
+
     def __init__(self, antialiasing):
         flags = ['#define AA_SAMPLES ' + str(antialiasing)] if antialiasing > 0 else []
         super().__init__('merge', flags)
@@ -863,19 +928,25 @@ class MergeShader(SystemShader):
 
 
 class BlurShader(SystemShader):
+
     def __init__(self, masked):
         flags = ['#define MASKED'] if masked else []
         super().__init__('blur', flags)
 
-        self.color_texture = Texture(mode=GL_TEXTURE_2D, location=glGetUniformLocation(
-            self.program, 'colorTexture'))
+        self.color_texture = Texture(
+            mode=GL_TEXTURE_2D, location=glGetUniformLocation(self.program, 'colorTexture')
+        )
         self.direction_loc = glGetUniformLocation(self.program, 'direction')
 
         if masked:
-            self.mask_texture = Texture(mode=GL_TEXTURE_2D, location=glGetUniformLocation(
-                self.program, 'maskTexture'), filtering=(GL_NEAREST, GL_NEAREST))
-            self.source_texture = Texture(mode=GL_TEXTURE_2D, location=glGetUniformLocation(
-                self.program, 'sourceTexture'))
+            self.mask_texture = Texture(
+                mode=GL_TEXTURE_2D,
+                location=glGetUniformLocation(self.program, 'maskTexture'),
+                filtering=(GL_NEAREST, GL_NEAREST)
+            )
+            self.source_texture = Texture(
+                mode=GL_TEXTURE_2D, location=glGetUniformLocation(self.program, 'sourceTexture')
+            )
         else:
             self.mask_texture = None
             self.source_texture = None
@@ -897,19 +968,22 @@ class BlurShader(SystemShader):
 
 
 class Framebuffer:
+
     def __init__(self, size, antialiasing, depth):
         # Color buffer
         self.color = glGenTextures(1)
 
         if antialiasing > 0:
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, self.color)
-            glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, antialiasing, GL_RGBA8,
-                                    size[0], size[1], GL_TRUE)
+            glTexImage2DMultisample(
+                GL_TEXTURE_2D_MULTISAMPLE, antialiasing, GL_RGBA8, size[0], size[1], GL_TRUE
+            )
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0)
         else:
             glBindTexture(GL_TEXTURE_2D, self.color)
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size[0], size[1], 0, GL_RGBA, GL_UNSIGNED_BYTE,
-                         None)
+            glTexImage2D(
+                GL_TEXTURE_2D, 0, GL_RGBA8, size[0], size[1], 0, GL_RGBA, GL_UNSIGNED_BYTE, None
+            )
             glBindTexture(GL_TEXTURE_2D, 0)
 
         if depth:
@@ -918,8 +992,9 @@ class Framebuffer:
 
             if antialiasing > 0:
                 glBindRenderbuffer(GL_RENDERBUFFER, self.depth)
-                glRenderbufferStorageMultisample(GL_RENDERBUFFER, antialiasing, GL_DEPTH_COMPONENT,
-                                                 size[0], size[1])
+                glRenderbufferStorageMultisample(
+                    GL_RENDERBUFFER, antialiasing, GL_DEPTH_COMPONENT, size[0], size[1]
+                )
                 glBindRenderbuffer(GL_RENDERBUFFER, 0)
             else:
                 glBindRenderbuffer(GL_RENDERBUFFER, self.depth)
@@ -933,18 +1008,23 @@ class Framebuffer:
         glBindFramebuffer(GL_FRAMEBUFFER, self.buffer)
 
         if antialiasing > 0:
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D_MULTISAMPLE,
-                                   self.color, 0)
+            glFramebufferTexture2D(
+                GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D_MULTISAMPLE, self.color, 0
+            )
         else:
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                                   self.color, 0)
+            glFramebufferTexture2D(
+                GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, self.color, 0
+            )
         if depth:
-            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER,
-                                      self.depth)
+            glFramebufferRenderbuffer(
+                GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, self.depth
+            )
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
-        debug(f'Framebuffer built, size {size[0]}x{size[1]}'
-              f', color {self.color}, depth {self.depth}')
+        debug(
+            f'Framebuffer built, size {size[0]}x{size[1]}'
+            f', color {self.color}, depth {self.depth}'
+        )
 
     def free(self):
         if self.color:
@@ -961,7 +1041,9 @@ class Framebuffer:
 
 
 class Render(Scene):
+
     class ShaderStorage:
+
         def __init__(self, antialiasing=0, overlay=False):
             self.shaders = {}
             self.background = None
@@ -990,7 +1072,6 @@ class Render(Scene):
             if not legacy and overlay:
                 self.blur = BlurShader(masked=False)
                 self.blur_masked = BlurShader(masked=True)
-
 
     def __init__(self, objects=None, options=None):
         super().__init__()
@@ -1115,8 +1196,9 @@ class Render(Scene):
         x, y = self.viewport # pylint: disable=C0103
         mask_data = masked * (x * int(y * part)) + unmasked * (x * int(y * (1.0 - part)))
 
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB5_A1, x, y, 0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1,
-                     mask_data)
+        glTexImage2D(
+            GL_TEXTURE_2D, 0, GL_RGB5_A1, x, y, 0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, mask_data
+        )
         glBindTexture(GL_TEXTURE_2D, 0)
         self.overlay_mask = Texture(mode=GL_TEXTURE_2D, location=0, identifier=mask_buffer)
         debug(f'Overlay built, size {x}x{y}, texture {mask_buffer}')
@@ -1151,8 +1233,10 @@ class Render(Scene):
         glEnable(GL_DEPTH_TEST)
         for entry in self.objects:
             if not entry.transparent:
-                entry.draw(self.projection_matrix, self.model_view_matrix, self.lights,
-                           self.cullface, self.wireframe)
+                entry.draw(
+                    self.projection_matrix, self.model_view_matrix, self.lights, self.cullface,
+                    self.wireframe
+                )
             else:
                 distance = np.linalg.norm(entry.position - self.camera.camera[:3])
                 transparent_objects.append((entry, distance))
@@ -1161,8 +1245,10 @@ class Render(Scene):
         glDepthMask(GL_FALSE)
         transparent_objects.sort(key=lambda pair: pair[1], reverse=True)
         for entry, _ in transparent_objects:
-            entry.draw(self.projection_matrix, self.model_view_matrix, self.lights,
-                       self.cullface, self.wireframe)
+            entry.draw(
+                self.projection_matrix, self.model_view_matrix, self.lights, self.cullface,
+                self.wireframe
+            )
 
         # Third pass, disable depth test, depth mask is already disabled
         glDisable(GL_DEPTH_TEST)
@@ -1176,15 +1262,16 @@ class Render(Scene):
                 self.screen_plane.draw()
 
                 glBindFramebuffer(GL_FRAMEBUFFER, self.framebuffers[2].buffer)
-                self.shader_storage.blur.enable(self.viewport, np.array([0.0, 1.0]),
-                                                self.framebuffers[1].color)
+                self.shader_storage.blur.enable(
+                    self.viewport, np.array([0.0, 1.0]), self.framebuffers[1].color
+                )
                 self.screen_plane.draw()
 
                 glBindFramebuffer(GL_FRAMEBUFFER, 0)
-                self.shader_storage.blur_masked.enable(self.viewport, np.array([1.0, 0.0]),
-                                                       self.framebuffers[2].color,
-                                                       self.framebuffers[1].color,
-                                                       self.overlay_mask.buffer)
+                self.shader_storage.blur_masked.enable(
+                    self.viewport, np.array([1.0, 0.0]), self.framebuffers[2].color,
+                    self.framebuffers[1].color, self.overlay_mask.buffer
+                )
                 self.screen_plane.draw()
             else:
                 glBindFramebuffer(GL_FRAMEBUFFER, 0)

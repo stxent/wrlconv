@@ -8,6 +8,7 @@
 import functools
 import os
 import re
+
 import numpy as np
 
 try:
@@ -17,9 +18,11 @@ except ImportError:
 
 DEBUG_ENABLED = False
 
+
 def debug(text):
     if DEBUG_ENABLED:
         print(text)
+
 
 def skip_chunk(stream):
     balance = 1
@@ -35,6 +38,7 @@ def skip_chunk(stream):
             if balance == 0:
                 return len(data) - i - 2
     return 0
+
 
 def calc_balance(string, delta=None, openset=('[', '{'), closeset=(']', '}')):
     balance, offset = 0, 0
@@ -188,6 +192,7 @@ class VrmlEntry:
 
 
 class VrmlScene(VrmlEntry):
+
     def __init__(self, path):
         super().__init__()
         self.entries = []
@@ -279,6 +284,7 @@ class VrmlScene(VrmlEntry):
                     current_mesh.transform = transform
                     return [current_mesh]
             return []
+
         entries = []
         for entry in self.objects:
             entries.extend(squash(entry, self.transform))
@@ -286,6 +292,7 @@ class VrmlScene(VrmlEntry):
 
 
 class VrmlTransform(VrmlEntry):
+
     def __init__(self, parent):
         super().__init__(parent)
         self.transform = model.Transform()
@@ -315,6 +322,7 @@ class VrmlTransform(VrmlEntry):
 
 
 class VrmlInline(VrmlTransform):
+
     def __init__(self, parent):
         super().__init__(parent)
         self.entries = []
@@ -335,6 +343,7 @@ class VrmlInline(VrmlTransform):
 
 
 class VrmlShape(VrmlEntry):
+
     def __init__(self, parent):
         super().__init__(parent)
 
@@ -419,6 +428,7 @@ class VrmlGeometry(VrmlEntry):
 
 
 class VrmlCoords(VrmlEntry):
+
     def __init__(self, parent, size):
         super().__init__(parent)
         self.size = size
@@ -472,16 +482,19 @@ class VrmlCoords(VrmlEntry):
 
 
 class VrmlGeoCoords(VrmlCoords):
+
     def __init__(self, parent):
         super().__init__(parent, 3)
 
 
 class VrmlTexCoords(VrmlCoords):
+
     def __init__(self, parent):
         super().__init__(parent, 2)
 
 
 class VrmlAppearance(VrmlEntry):
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.diffuse = None
@@ -493,7 +506,7 @@ class VrmlAppearance(VrmlEntry):
             return False
         if len(self.objects) != len(other.objects) or not self.objects:
             return False
-        intersection = map(lambda c: c in other.objects, self.objects)
+        intersection = (c in other.objects for c in self.objects)
         return functools.reduce(lambda a, b: a and b, intersection)
 
     def __ne__(self, other):
@@ -528,8 +541,9 @@ class VrmlMaterial(VrmlEntry):
     def read(self, stream, string):
         key = r'([+e\d\-\.]+)'
         for pattern in VrmlMaterial.PATTERNS:
-            result = re.search(pattern[1] + r'\s+' + r'\s'.join([key] * pattern[0]), string,
-                               re.I | re.S)
+            result = re.search(
+                pattern[1] + r'\s+' + r'\s'.join([key] * pattern[0]), string, re.I | re.S
+            )
             if result is not None:
                 values = [float(result.group(x)) for x in range(1, pattern[0] + 1)]
                 debug('{:s}Material attribute {:s} found'.format(self.level(), pattern[1]))
@@ -580,8 +594,9 @@ class VrmlTexture(VrmlEntry):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.texture = model.Material.Texture('', 'DefaultVrmlTexture_{:d}'.format(
-            VrmlTexture.IDENT))
+        self.texture = model.Material.Texture(
+            '', 'DefaultVrmlTexture_{:d}'.format(VrmlTexture.IDENT)
+        )
         VrmlTexture.IDENT += 1
 
     def read(self, stream, string):

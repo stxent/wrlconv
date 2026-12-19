@@ -14,23 +14,29 @@ except ImportError:
 
 DEBUG_ENABLED = False
 
+
 def debug(text):
     if DEBUG_ENABLED:
         print(text)
 
+
 def indent(level):
     return '\t' * level
+
 
 def mangle_material_name(name):
     return name.replace('.', '')
 
+
 def mangle_mesh_name(name):
     return name.replace('.', 'p')
+
 
 def store(data, path):
     exported_materials = []
 
     def encode_appearance(material, level):
+
         def calc_intensity(ambient, diffuse):
             return sum([ambient[i] / diffuse[i] for i in range(3) if diffuse[i] != 0.0]) / 3.0
 
@@ -72,7 +78,8 @@ def store(data, path):
 
         # Export vertices
         output += indent(level + 1) + 'coord DEF FS_{:s} Coordinate {{\n'.format(
-            mangle_mesh_name(mesh.ident))
+            mangle_mesh_name(mesh.ident)
+        )
         output += indent(level + 2) + 'point [\n'
         for vertex in geo_vertices:
             output += '\t' + ' '.join([str(round(x, 6)) for x in transform.apply(vertex)]) + '\n'
@@ -100,7 +107,8 @@ def store(data, path):
         transform = top_transform if mesh.transform is None else mesh.transform
 
         output += indent(level) + 'DEF ME_{:s}_{:s} Group {{\n'.format(
-            mangle_mesh_name(top_name), mangle_mesh_name(mesh.ident))
+            mangle_mesh_name(top_name), mangle_mesh_name(mesh.ident)
+        )
         output += indent(level + 1) + 'children [\n'
         output += encode_shape(mesh, transform, level + 2)
         output += indent(level + 1) + ']\n'

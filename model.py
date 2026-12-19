@@ -7,7 +7,9 @@
 
 import copy
 import math
+
 import numpy as np
+
 
 def angle(vector_a, vector_b):
     norm_vector_a = normalize(vector_a[0:3])
@@ -15,15 +17,18 @@ def angle(vector_a, vector_b):
     dot = np.dot(norm_vector_a, norm_vector_b)
     return math.acos(np.clip(dot, -1.0, 1.0))
 
+
 def normalize(vector):
     length = np.linalg.norm(vector)
     return vector / length if length != 0.0 else vector
+
 
 def tangent(vertex_a, vertex_b, tangent_a, tangent_b):
     div = tangent_a[1] * tangent_b[0] - tangent_a[0] * tangent_b[1]
     if div != 0.0:
         return (vertex_a[0:3] * -tangent_b[1] + vertex_b[0:3] * tangent_a[1]) / div
     return np.array([0.0, 0.0, 1.0])
+
 
 def calc_bounding_box(vertices):
     if not vertices:
@@ -34,6 +39,7 @@ def calc_bounding_box(vertices):
         top = np.maximum(top, point)
     return (bottom, top)
 
+
 def calc_center_point(vertices):
     center = np.zeros(3)
     if vertices:
@@ -42,11 +48,13 @@ def calc_center_point(vertices):
         center /= len(vertices)
     return center
 
+
 def calc_median_point(vertices):
     if not vertices:
         return np.zeros(3)
     bottom, top = calc_bounding_box(vertices)
     return (bottom + top) / 2.0
+
 
 def create_model_view_matrix(eye, center, z_axis):
     forward = normalize(center - eye)
@@ -70,6 +78,7 @@ def create_model_view_matrix(eye, center, z_axis):
     )
     return result
 
+
 def create_perspective_matrix(aspect, rotation, distance):
     near, far = distance
     fov = math.radians(rotation) / 4.0
@@ -84,6 +93,7 @@ def create_perspective_matrix(aspect, rotation, distance):
     ])
     return result
 
+
 def create_orthographic_matrix(area, distance):
     near, far = distance
     width, height = area
@@ -95,6 +105,7 @@ def create_orthographic_matrix(area, distance):
         [0.0, 0.0, -(far + near) / (far - near), 1.0]
     ])
     return result
+
 
 def uv_wrap_planar(mesh, borders=None):
     if borders is None:
@@ -123,6 +134,7 @@ def uv_wrap_planar(mesh, borders=None):
             # pylint: enable=C0103
         mesh.tex_polygons.append(poly)
 
+
 def make_rotation_matrix(vector, rotation):
     cos, sin = math.cos(rotation), math.sin(rotation)
 
@@ -145,10 +157,12 @@ def make_rotation_matrix(vector, rotation):
     ])
     return matrix
 
+
 def reset_allocator():
     Object.IDENT = 0
     Material.Color.IDENT = 0
     Material.Texture.IDENT = 0
+
 
 def rpy_to_matrix(angles):
     # Roll
@@ -179,6 +193,7 @@ def rpy_to_matrix(angles):
     ])
 
     return np.matmul(yaw_matrix, np.matmul(pitch_matrix, roll_matrix))
+
 
 def quaternion_to_matrix(quaternion):
     # pylint: disable=C0103
@@ -214,6 +229,7 @@ def quaternion_to_matrix(quaternion):
     # pylint: enable=C0103
 
     return matrix
+
 
 def matrix_to_quaternion(matrix):
     trace = matrix[0][0] + matrix[1][1] + matrix[2][2]
@@ -272,6 +288,7 @@ def slerp(q0, q1, t): # pylint: disable=C0103
 
 
 class Material:
+
     class Color:
         IDENT = 0
 
@@ -289,6 +306,7 @@ class Material:
                 self.ident = name
 
         def __eq__(self, other):
+
             def eqv(vect1, vect2):
                 return (
                     math.isclose(vect1[0], vect2[0])
@@ -342,7 +360,6 @@ class Material:
 
         def __hash__(self):
             return hash(tuple(self.path))
-
 
     def __init__(self, description=None, name=None):
         self.color = Material.Color(name)
@@ -431,7 +448,9 @@ class Object:
 
 
 class Mesh(Object):
+
     class Appearance:
+
         def __init__(self, material):
             self.material = material if material is not None else Material()
             self.normals = False
@@ -455,7 +474,6 @@ class Mesh(Object):
 
         def __hash__(self):
             return hash((self.material, self.normals, self.smooth, self.solid, self.wireframe))
-
 
     def __init__(self, parent=None, name=None, material=None):
         super().__init__(Object.PATCHES, parent, name)
@@ -680,6 +698,7 @@ class Mesh(Object):
 
 
 class AttributedMesh(Mesh):
+
     def __init__(self, parent=None, name=None, material=None, regions=None):
         super().__init__(parent, name, material)
 
@@ -720,10 +739,11 @@ class AttributedMesh(Mesh):
 
 
 class LineArray(Object):
+
     class Appearance:
+
         def __init__(self, material):
             self.material = material if material is not None else Material()
-
 
     def __init__(self, parent=None, name=None, material=None):
         super().__init__(Object.LINES, parent, name)
@@ -767,6 +787,7 @@ class LineArray(Object):
 
 
 class Transform:
+
     def __init__(self, matrix=None, quaternion=None):
         if matrix is not None:
             self.matrix = matrix

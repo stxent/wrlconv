@@ -6,6 +6,7 @@
 # Project is distributed under the terms of the GNU General Public License v3.0
 
 import math
+
 import numpy as np
 
 try:
@@ -15,30 +16,36 @@ except ImportError:
     from . import geometry
     from . import model
 
+
 def make_blue_material():
     mat = model.Material()
     mat.color.diffuse = np.array([0.0, 0.0, 1.0])
     return mat
+
 
 def make_green_material():
     mat = model.Material()
     mat.color.diffuse = np.array([0.0, 1.0, 0.0])
     return mat
 
+
 def make_red_material():
     mat = model.Material()
     mat.color.diffuse = np.array([1.0, 0.0, 0.0])
     return mat
+
 
 def make_dark_gray_material():
     mat = model.Material()
     mat.color.diffuse = np.array([0.3, 0.3, 0.3])
     return mat
 
+
 def make_light_gray_material():
     mat = model.Material()
     mat.color.diffuse = np.array([0.5, 0.5, 0.5])
     return mat
+
 
 def make_axes(length=4.0):
     # Objects
@@ -56,6 +63,7 @@ def make_axes(length=4.0):
     z_axis.geo_polygons.append([0, 1])
 
     return [x_axis, y_axis, z_axis]
+
 
 def make_detailed_plane(size, resolution, step, material):
     if size <= 0.0 or resolution < 1 or step < 1:
@@ -83,6 +91,7 @@ def make_detailed_plane(size, resolution, step, material):
         plane.geo_polygons.append([res * 2 + (i - 1) * 2, res * 2 + (i - 1) * 2 + 1])
 
     return plane
+
 
 def make_grid(detailed=False):
     # Materials
